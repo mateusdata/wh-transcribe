@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+TARGET="${BASH_SOURCE[0]}"
+while [ -L "$TARGET" ]; do
+    DIR="$(cd -P "$(dirname "$TARGET")" >/dev/null 2>&1 && pwd)"
+    TARGET="$(readlink "$TARGET")"
+    [[ $TARGET != /* ]] && TARGET="$DIR/$TARGET"
+done
+SCRIPT_DIR="$(cd -P "$(dirname "$TARGET")" >/dev/null 2>&1 && pwd)"
+VENV_DIR="$SCRIPT_DIR/.venv"
+SITE_PACKAGES=$(find "$VENV_DIR/lib" -maxdepth 2 -name "site-packages" | head -n 1)
+
+NVIDIA_LIBS=""
+if [ -d "$SITE_PACKAGES/nvidia" ]; then
+    for libdir in "$SITE_PACKAGES"/nvidia/*/lib; do
+        if [ -d "$libdir" ]; then
+            NVIDIA_LIBS="${NVIDIA_LIBS:+${NVIDIA_LIBS}:}$libdir"
+        fi
+    done
+fi
+
+export LD_LIBRARY_PATH="${NVIDIA_LIBS:+${NVIDIA_LIBS}:}${LD_LIBRARY_PATH}"
+
+exec "$VENV_DIR/bin/python" "$SCRIPT_DIR/transcribe.py" "$@"
